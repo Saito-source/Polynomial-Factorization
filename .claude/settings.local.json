@@ -1,0 +1,21 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(./gradlew compileDebugUnitTestKotlin:*)",
+      "Bash(OUTDIR=\"/tmp/factortest\")",
+      "Bash(javap:*)",
+      "Bash(__NEW_LINE_511c43fc5eaabf14__ javap -private /tmp/factorclasses/com/example/factorization/factorization/IntegerFactorizationKt.class)",
+      "Bash(./gradlew test:*)",
+      "Bash(./gradlew:*)",
+      "Bash(java -version:*)",
+      "Bash(brew list:*)",
+      "Bash(brew info:*)",
+      "Bash(xargs cat:*)",
+      "Bash(brew search:*)",
+      "Bash(brew install:*)",
+      "Bash(JAVA_HOME=\"/Applications/Android Studio.app/Contents/jbr/Contents/Home\" ./gradlew:*)",
+      "Bash(JAVA_HOME=\"/Applications/Android Studio.app/Contents/jbr/Contents/Home\" ./gradlew testDebugUnitTest:*)",
+      "Bash(python3:*)"
+    ]
+  }
+}
