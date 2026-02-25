@@ -1,218 +1,58 @@
-# Integer Polynomial Factorization App
+# Polynomial Factorization
 
-Androidアプリで整数係数多項式の因数分解を行います。
+An Android app that factors integer polynomials over **Z** using modular methods.
 
-## 🎯 現在の実装
+## Algorithm Overview
 
-### サポートされている機能
+The factorization pipeline follows the standard approach for integer polynomials:
 
-- ✅ **二次方程式の因数分解**（数学的に正しい実装）
-  - 例: `x^2 + 5x + 6` → `(x + 2)(x + 3)`
-  - 例: `x^2 - 4` → `(x - 2)(x + 2)`
-  - 例: `2x^2 + 4x + 2` → `2(x + 1)^2`
+1. **Content extraction** — pull out the integer GCD of all coefficients
+2. **Good prime selection** — find a prime `p` that doesn't divide the leading coefficient and keeps the polynomial square-free mod `p`
+3. **Distinct-Degree Factorization (DDF)** — group irreducible factors by degree mod `p`
+4. **Cantor-Zassenhaus** — probabilistically split equal-degree factors
+5. **Hensel Lifting** — lift the modular factorization to one over the integers
 
-### 数学的な正確性
-
-現在の実装は以下のアルゴリズムを使用し、**数学的に100%正確**です：
-
-1. **公約数の抽出**（GCD）
-2. **特殊パターンの認識**
-   - 平方差: `x^2 - c`
-   - 完全平方: `(x + k)^2`
-   - 平方和: `x^2 + c`（既約と判定）
-3. **有理根定理による因数分解**
-   - `ax^2 + bx + c = (px + q)(rx + s)` の形を全探索
-4. **判別式による既約性の判定**
-   - `D = b^2 - 4ac`
-   - `D < 0` → 既約
-   - `D`が完全平方数でない → 既約
-
-## 📱 使い方
-
-### 入力フォーマット
-
-```
-x^2 + 5x + 6
-x^2 - 4
-2x^2 + 4x + 2
-x^2 + x + 1
-```
-
-### 出力例
-
-```
-入力: x^2 + 5x + 6
-出力: (x + 2)(x + 3)
-
-入力: x^2 - 4
-出力: (x - 2)(x + 2)
-
-入力: 2x^2 + 4x + 2
-出力: 2(x + 1)(x + 1)
-
-入力: x^2 + x + 1
-出力: The polynomial is irreducible (cannot be factored over the integers)
-```
-
-## 🏗️ アーキテクチャ
-
-### MVVM設計
-
-```
-View (MainActivity)
-  ↓
-ViewModel (FactorizationViewModel)
-  ↓
-Logic (FactorizationLogic)
-  ↓
-Coordinator (FactorizationCoordinator)
-  ↓
-Algorithm (QuadraticFactorization)
-  ↓
-Model (Polynomial, Matrix, MathUtils)
-```
-
-### 拡張性
-
-将来的に高次の多項式に対応できるように設計されています：
-
-```kotlin
-// FactorizationCoordinator.kt
-return when (polynomial.degree) {
-    2 -> factorizeQuadratic(polynomial)    // ✅ 実装済み
-    3 -> factorizeCubic(polynomial)        // TODO: 実装予定
-    4 -> factorizeQuartic(polynomial)      // TODO: 実装予定
-    5 -> factorizeQuintic(polynomial)      // TODO: 実装予定
-}
-```
-
-## 📂 ファイル構成
+## Project Structure
 
 ```
 app/src/main/java/com/example/factorization/
-├── MainActivity.kt                          # UI (Jetpack Compose)
-├── FactorizationViewModel.kt                # ViewModel (状態管理)
-├── FactorizationLogic.kt                    # エントリーポイント
-├── FactorizationCoordinator.kt              # アルゴリズム選択
+├── MainActivity.kt              # UI (Jetpack Compose, stub)
 ├── models/
-│   ├── Polynomial.kt                        # 多項式データ構造
-│   └── Matrix.kt                            # 行列演算（将来の拡張用）
-├── parser/
-│   └── PolynomialParser.kt                  # 入力パーサー
-├── validator/
-│   └── InputValidator.kt                    # 入力検証
-├── algorithms/
-│   ├── QuadraticFactorization.kt            # ✅ 二次方程式（実装済み）
-│   ├── BerlekampAlgorithm.kt                # ⚠️ 削除予定（不使用）
-│   └── HenselLifting.kt                     # ⚠️ 削除予定（不使用）
+│   ├── Polynomial.kt            # Core polynomial data structure + modular extensions
+│   ├── ModContext.kt            # Arithmetic in Z/pZ
+│   └── FactorTreeNode.kt        # Binary tree for Hensel lifting
+├── Modular/
+│   └── factorization.kt         # DDF, Cantor-Zassenhaus, Hensel step
 └── utils/
-    └── MathUtils.kt                         # 数学ユーティリティ
+    └── MathUtils.kt             # GCD, Miller-Rabin primality, Tonelli-Shanks, etc.
 ```
 
-## ✅ テスト
-
-### ユニットテスト
-
-```kotlin
-// QuadraticFactorizationTest.kt
-@Test
-fun `factor x^2 + 5x + 6 gives (x+2)(x+3)`() {
-    val poly = Polynomial(listOf(BigInteger.valueOf(6), BigInteger.valueOf(5), BigInteger.ONE), "x")
-    val factors = QuadraticFactorization.factorQuadratic(poly)
-
-    assertNotNull(factors)
-    assertTrue(QuadraticFactorization.verify(poly, factors!!))
-}
-```
-
-### テストケース一覧
-
-| 入力 | 期待される出力 | 結果 |
-|------|--------------|------|
-| `x^2 + 5x + 6` | `(x + 2)(x + 3)` | ✅ |
-| `x^2 - 4` | `(x - 2)(x + 2)` | ✅ |
-| `2x^2 + 4x + 2` | `2(x + 1)(x + 1)` | ✅ |
-| `x^2 + x + 1` | irreducible | ✅ |
-| `x^2 - 1` | `(x - 1)(x + 1)` | ✅ |
-| `x^2 + 2x + 1` | `(x + 1)(x + 1)` | ✅ |
-| `x^2 + 4` | irreducible | ✅ |
-
-## 🔧 ビルド & インストール
+## Build & Test
 
 ```bash
-# ビルド
+# Run unit tests (JVM, no device required)
+./gradlew test
+
+# Run a specific test class
+./gradlew test --tests "com.example.factorization.models.PolynomialTests"
+
+# Build debug APK
 ./gradlew assembleDebug
 
-# インストール
+# Install on connected device/emulator
 ./gradlew installDebug
-
-# テスト実行
-./gradlew test
 ```
 
-## 🚀 今後の拡張予定
+Unit tests live under `app/src/test/` and run on the JVM without a device.
 
-### Phase 1: 三次方程式（Cubic）
-- 有理根定理 + 二次方程式への分解
-- 実装予定時期: 次のバージョン
+## Tech Stack
 
-### Phase 2: 四次方程式（Quartic）
-- Ferrariの方法
-- または二次方程式への分解
-
-### Phase 3: 五次方程式（Quintic）
-- 有理根定理 + 四次方程式への分解
-
-### 将来的な拡張オプション
-- LLLアルゴリズムの正しい実装
-- Berlekamp + Hensel liftingの修正版
-- より高次の多項式対応
-
-## 📊 技術スタック
-
-- **言語**: Kotlin
+- **Language**: Kotlin
 - **UI**: Jetpack Compose
-- **アーキテクチャ**: MVVM
-- **非同期処理**: Kotlin Coroutines
-- **数値演算**: BigInteger（任意精度）
-- **最小SDK**: Android 7.0 (API 24)
-- **ターゲットSDK**: Android 15 (API 36)
+- **Arithmetic**: `BigInteger` (arbitrary precision, no rounding errors)
+- **Min SDK**: Android 7.0 (API 24)
+- **Target SDK**: Android 15 (API 36)
 
-## 📝 ライセンス
+## License
 
-このプロジェクトは学習用です。
-
-## 👨‍💻 開発者向けメモ
-
-### 数学的な正確性の保証
-
-- **全ての演算はBigInteger**を使用（丸め誤差なし）
-- **検証関数**で因数分解の正確性を確認
-- **ユニットテスト**で既知の結果と照合
-
-### 既知の制限事項
-
-1. 現在は**二次方程式のみ**サポート
-2. 係数の最大値: 10億（オーバーフロー防止）
-3. 単変数のみ（多変数は未サポート）
-
-### コントリビューション
-
-将来の拡張（三次、四次、五次）を実装する場合は、以下を参考に：
-
-```kotlin
-// algorithms/CubicFactorization.kt を作成
-object CubicFactorization {
-    fun factorCubic(polynomial: Polynomial): List<Polynomial>? {
-        // 有理根定理の実装
-        // 二次方程式への分解
-    }
-}
-
-// FactorizationCoordinator.kt で呼び出し
-private fun factorizeCubic(polynomial: Polynomial): FactorizationResult {
-    val factors = CubicFactorization.factorCubic(polynomial)
-    // ...
-}
-```
-# Polynomial-Factorization
+This project is for educational purposes.
